@@ -1,3 +1,6 @@
+import { execFile } from "node:child_process";
+import { tmpdir } from "node:os";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { scanImageIsolated } from "../dist/index.js";
 
@@ -21,6 +24,13 @@ const png = new Uint8Array([
 ]);
 
 describe("isolated worker scans", () => {
+  it.each(["dist/index.js", "dist/cjs/index.js"])("runs from a cwd outside the package tree (%s)", async (entry) => {
+    const script = `import(${JSON.stringify(new URL(`../${entry}`, import.meta.url).href)}).then(m => m.scanImageIsolated(Buffer.from("opaque"))).then(r => console.log(r.format))`;
+    const { stdout } = await promisify(execFile)(process.execPath, ["-e", script], { cwd: tmpdir() });
+    expect(stdout.trim()).toBe("unknown");
+  });
+
+
   it("returns a normal report and marks only the wall-clock limit as enforced", async () => {
     const result = await scanImageIsolated(png);
     expect(result.format).toBe("png");
