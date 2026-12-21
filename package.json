@@ -39,5 +39,8 @@
   },
   "dependencies": {
     "saxes": "6.0.0"
+  },
+  "overrides": {
+    "tar": "^8.1.12"
   }
 }
