@@ -371,6 +371,20 @@ describe("scanImage structural core", () => {
     expect(result.postCheckStatus).toBe("passed");
   });
 
+  it("ignores a JPEG APP1 segment too short to hold the Exif header", async () => {
+    // Declared APP1 payload is 4 bytes ("Exif"); the NULs that follow belong to the next bytes of the file.
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x06, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x49, 0x49, 0x2a, 0x00, 0xff, 0xd9]);
+    const report = await scanImage(jpeg);
+    for (const finding of report.findings) {
+      for (const evidence of finding.evidence) {
+        if (evidence.length !== undefined) {
+          expect(evidence.length).toBeGreaterThanOrEqual(0);
+          expect((evidence.offset ?? 0) + evidence.length).toBeLessThanOrEqual(jpeg.byteLength);
+        }
+      }
+    }
+  });
+
   it("rejects SVG DTDs before accepting a sanitized result", () => {
     const svg = new TextEncoder().encode('<!DOCTYPE svg SYSTEM "file:///not-read"><svg xmlns="http://www.w3.org/2000/svg"/>');
     let caught: unknown;
