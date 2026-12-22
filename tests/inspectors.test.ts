@@ -362,6 +362,15 @@ describe("scanImage structural core", () => {
     expect(result.removedAttributes).toBe(1);
   });
 
+  it("keeps tab and newline characters in attribute values stable across the post-check", () => {
+    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><rect fill="u&#9;1 l(x" stroke="u/**/rl(https://example.invalid/o.svg)"/><rect fill="a&#10;b"/></svg>');
+    const result = sanitizeSvg(svg);
+    const output = new TextDecoder().decode(result.bytes);
+    expect(output).toContain('fill="u&#9;1 l(x"');
+    expect(output).toContain('fill="a&#10;b"');
+    expect(result.postCheckStatus).toBe("passed");
+  });
+
   it("rejects SVG DTDs before accepting a sanitized result", () => {
     const svg = new TextEncoder().encode('<!DOCTYPE svg SYSTEM "file:///not-read"><svg xmlns="http://www.w3.org/2000/svg"/>');
     let caught: unknown;
