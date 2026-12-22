@@ -35,7 +35,7 @@ function exifRanges(data: Uint8Array, format: ImageFormat): PayloadRange[] {
       if (length < 2 || length > data.length - cursor) break;
       const payloadStart = cursor + 2;
       const payloadEnd = cursor + length;
-      if (marker === 0xe1 && ascii(data, payloadStart, "Exif\0\0")) ranges.push({ start: payloadStart + 6, end: payloadEnd });
+      if (marker === 0xe1 && payloadEnd - payloadStart >= 6 && ascii(data, payloadStart, "Exif\0\0")) ranges.push({ start: payloadStart + 6, end: payloadEnd });
       cursor = payloadEnd;
     }
   } else if (format === "png" && data.length >= 8) {
