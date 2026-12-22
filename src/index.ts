@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { inspectBinaryIndicators, inspectStructure } from "./inspectors.js";
 import { inspectMetadata } from "./metadata-guard.js";
@@ -17,6 +18,10 @@ export { stripPngExifAndTextMetadata } from "./png-metadata-sanitizer.js";
 export type { PngMetadataSanitizationResult } from "./png-metadata-sanitizer.js";
 export { sanitizePngRgba8 } from "./png-raster-sanitizer.js";
 export type { PngRasterSanitizationResult } from "./png-raster-sanitizer.js";
+
+// Replaced textually after tsc by scripts/write-cjs-package.mjs with this build's CommonJS entry path, so the worker never resolves the package by name from process.cwd().
+declare const __PIXWARDEN_CJS_ENTRY__: string;
+void fileURLToPath;
 
 export const ENGINE_VERSION = "0.1.0";
 export const SPEC_VERSION = "0.1.0";
@@ -284,7 +289,7 @@ export async function scanImageIsolated(
   try {
     const workerSource = `
       const { parentPort, workerData } = require("node:worker_threads");
-      const { scanImage, PixwardenError } = require("pixwarden-js");
+      const { scanImage, PixwardenError } = require(workerData.entry);
       Promise.resolve().then(() => scanImage(workerData.input, workerData.options)).then(
         (result) => parentPort.postMessage({ ok: true, result }),
         (error) => {
@@ -296,7 +301,7 @@ export async function scanImageIsolated(
     `;
     worker = new Worker(workerSource, {
       eval: true,
-      workerData: { input: snapshot, options: scanOptions },
+      workerData: { input: snapshot, options: scanOptions, entry: __PIXWARDEN_CJS_ENTRY__ },
       transferList: [snapshot.buffer],
       resourceLimits: { maxOldGenerationSizeMb }
     });
